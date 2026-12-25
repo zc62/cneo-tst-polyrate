@@ -1,0 +1,13 @@
+%nproc=8
+%mem=5000mb
+#MN15/GEN  Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK opt(calcall,ts,noeigentest,tight) freq=noraman
+
+transition state
+
+0 2
+H 0.000 0.000 0.000
+H 0.900 0.000 0.000
+H 1.800 0.000 0.000
+
+@mg3s.gbs
+

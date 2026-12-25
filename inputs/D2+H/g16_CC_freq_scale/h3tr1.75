@@ -1,0 +1,13 @@
+%nproc=32
+%mem=10GB
+#CCSD(T)/aug-cc-pVTZ scf=(xqc,tight,IntRep) FCHK force(EnOnly)
+
+transition state
+
+0 2
+H  0.0 0.0 -0.931405
+H  0.0 0.0  0.0
+H  0.0 0.0  0.931405
+
+
+

@@ -1,0 +1,18 @@
+%nproc=4
+%chk=m08hx.chk
+%mem=8GB
+#M08HX/GEN Int(Grid=SuperFine) scf=(xqc,tight,IntRep) freq=noraman
+
+Saddle point
+
+0 2
+H(Iso=2.014102) @XYZ@
+C(Iso=12.00000) @XYZ@
+H(Iso=2.014102) @XYZ@
+H(Iso=2.014102) @XYZ@
+H(Iso=2.014102) @XYZ@
+O(Iso=15.99491) @XYZ@
+H(Iso=1.007825) @XYZ@
+
+@mg3s.gbs
+

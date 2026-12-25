@@ -1,0 +1,6 @@
+*.patch -text
+inputs/** -text
+bridge/*.gbs -text
+*.sh text eol=lf
+*.py text eol=lf
+bridge/shuttle text eol=lf

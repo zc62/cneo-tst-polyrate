@@ -1,0 +1,17 @@
+%nproc=4
+%mem=10GB
+#M08HX/GEN Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK opt(calcall,ts,noeigentest,tight)
+
+Saddle point
+
+0 2
+H   0.0000 -1.4813 -1.0450
+C   0.0000 -1.1838  0.0000
+H   0.0000  0.0000  0.0000
+H   0.8893 -1.5307  0.5191
+H  -0.8893 -1.5307  0.5191
+O   0.0000  1.2905 -0.2927
+H   0.0000  1.4095 -1.2575
+
+@mg3s.gbs
+

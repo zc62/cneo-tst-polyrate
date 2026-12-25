@@ -1,0 +1,16 @@
+%nproc=4
+%chk=m08hx.chk
+%mem=8GB
+#M08HX/GEN Int(Grid=SuperFine) scf=(xqc,tight,IntRep) freq=noraman
+
+CD4
+
+0 1
+H(Iso=2.014102) @XYZ@
+C(Iso=12.00000) @XYZ@
+H(Iso=2.014102) @XYZ@
+H(Iso=2.014102) @XYZ@
+H(Iso=2.014102) @XYZ@
+
+@mg3s.gbs
+

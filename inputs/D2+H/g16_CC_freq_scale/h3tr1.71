@@ -1,0 +1,11 @@
+%nproc=32
+%mem=10GB
+#HF/aug-cc-pVTZ scf=(xqc,tight,IntRep) FCHK
+
+react1
+
+0 2
+H
+
+
+

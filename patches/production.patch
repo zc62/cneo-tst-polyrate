@@ -1,0 +1,377 @@
+--- a/src/aamod.f90
++++ b/src/aamod.f90
+@@ -32,7 +32,7 @@
+        ihrec, ihrect, ibfgs, ibfgst, ihunit, iretry,nlistl(11),ibasis,izmat,         &
+        ireord,iezeru,initg(8),isup,intmu,inosad,iclasv,nprsmd,istatu(8),ifreu(8),    &
+        irods,ivrp,nfcus,ncusmx,igtlog,iqrnst,isstop,iqrnsq,iclf, iprcd, idcpt, isel, &
+-       ibathm,ieft,ief,iprmd(8),idvmep,ircoup,ifrfac,incrf
++       ibathm,ieft,ief,iprmd(8),idvmep,ircoup,ifrfac,incrf,izpe
+        real(8) :: freqbottom  
+        end module kintcm
+ !
+--- a/src/energetics.F
++++ b/src/energetics.F
+@@ -209,11 +209,13 @@
+ C
+       IMPLICIT DOUBLE PRECISION (A-H,O-Z)
+       integer, intent(in) :: nend
+-      real(8), allocatable :: f2(:),xxi(:)
++      real(8), allocatable :: f2(:),xxi(:),dx0(:)
+       if(allocated(f2))deallocate(f2)
+       allocate(f2(n3tm)); f2=0.d00
+       if(allocated(xxi))deallocate(xxi)
+       allocate(xxi(n3)); xxi=0.d00
++      if(allocated(dx0))deallocate(dx0)
++      allocate(dx0(n3)); dx0=0.d00
+ C
+ C
+       H = DLX
+@@ -222,6 +224,7 @@
+ C
+       DO 10 I = 1, N3
+          XXI(I) = X(I)
++         DX0(I) = DX(I)
+    10 CONTINUE
+ C
+ C     COMPUTE THE DERIVATIVE BY USING STEP SIZES OF H AND 2H
+@@ -255,6 +258,9 @@
+    50    CONTINUE
+          X(IND(I)) = XXI(IND(I))
+    60 CONTINUE
++      DO I = 1, N3
++         DX(IND(I)) = DX0(IND(I))
++      END DO
+       RETURN
+       END subroutine derv24
+ c
+--- a/src/intbsv2.F
++++ b/src/intbsv2.F
+@@ -1685,7 +1685,7 @@
+ C   CONSTRUCT (BM*U*BMT)-1
+ C
+       CALL MATINV(BMBMT,NINT,MAXINT,INDX,BINV)
+-C      CALL MTINV2(BMBMT,NINT,NINT,BINV)
++C      CALL MTINV2(BMBMT,NINT,MAXINT,BINV)
+ C
+ C     CALCULATE THE MATRIX A
+ C
+@@ -4391,33 +4391,24 @@
+ C     MTINV2  (a spinoff from MATINV)
+ C***********************************************************************
+ C
+-      SUBROUTINE MTINV2(A,N,M,Y)
++      SUBROUTINE MTINV2(A,N,NP,Y)
+       use perconparam
+ C
+       IMPLICIT DOUBLE PRECISION (A-H,O-Z)
+-      DIMENSION A(MAXINT,MAXINT),Y(MAXINT,MAXINT),U(MAXINT,MAXINT)
+-      DIMENSION W(MAXINT),V(MAXINT,MAXINT)
+-      DATA ONE/1.0D00/,ZERO/0.0D00/
+-C
+-C     Copy A into U to preserve A
+-C
+-!      DO 12 K=1,N
+-!            DO 11 L=1,N
+-!                  U(K,L)=A(K,L)
+-!11          CONTINUE
+-!12    CONTINUE
+-      U(:,:) = A(:,:)
+-C
+-      DO 10 I=1,N
+-            DO 13 J=1,N
+-                  Y(I,J)=ZERO
+-13          CONTINUE
+-            Y(I,I)=ONE
+-10    CONTINUE
++      DIMENSION A(NP,NP),AA(NP,NP),Y(NP,NP)
++      DIMENSION W(N),U(N,N),VT(N,N)
++      DIMENSION WORK(10*N*N),IWORK(10*N*N)
++C
++C     Copy A into AA to preserve A
++      AA(:,:) = A(:,:)
+ C
+ C     Decompose matrix A
+ C
+-      CALL SVDCMP(U,N,N,MAXINT,MAXINT,W,V)
++      LWORK = 10*N*N
++      INFO = 0
++      CALL dgesdd('A', N, N, AA, NP, W, U, N,
++     >            VT, N, WORK, LWORK, IWORK, INFO)
++      IF (INFO.NE.0) STOP 'SVD Failure'
+ C
+ C     Find maximum singular value
+ C
+@@ -4433,14 +4424,18 @@
+ C     Zero the "small" singular values
+ C
+       DO 14 K=1,N
+-            IF (W(K).LT.WMIN) W(K)=0.0
++            IF (W(K).LT.WMIN) W(K)=0.0D0
+ 14    CONTINUE
+-C
+-C     Backsubstitute for each right-hand side vector
+-C
+-      DO 18 J=1,M
+-         CALL SVBKSB(U,W,V,N,N,MAXINT,MAXINT,Y(1,J),Y(1,J))
+-18    CONTINUE
++C     A = U * W * V^T, A^-1 = V * W^-1 * U^T = V * (U * W^-1)^T
++      DO I = 1, N
++        IF (W(I).NE.0.0D0) THEN
++          CALL dscal(N, 1.0D0/W(I), U(:,I), 1)
++        ELSE
++          CALL dscal(N, 0.0D0, U(:,I), 1)
++        END IF
++      END DO
++      CALL dgemm('T', 'T', N, N, N, 1.0D0, VT, N, U, N,
++     >           0.0D0, Y, NP)
+       RETURN
+       END SUBROUTINE MTINV2
+ C
+--- a/src/interface.F
++++ b/src/interface.F
+@@ -352,6 +352,8 @@
+       jstep = 5
+ c maximum value of angular momentum quantum number J
+       jmax = 300 
++c ZPE
++      izpe = 1
+       return
+       end
+ c
+@@ -1328,6 +1330,7 @@
+ 2       write(fu6,1950)i,label(i),asymb(label(i)),xmass(i)
+ 1950  format(13x,i2,10x,i3,15x,a2,10x,f10.6)                            06/96ELC
+ c
++      if (izpe.eq.0) write (fu6,*) 'ZPE is disabled'
+ c
+ c     *********************************************************************
+ c           write out data read in *ENERGETICS section
+@@ -6040,6 +6043,9 @@
+ c ATOMS
+          else if (string(istrt:istrt+4).eq.'atoms') then
+             call ratoms(string,istrt)
++c NOZPE
++         else if (string(istrt:istrt+9).eq.'nozpe') then
++            izpe = 0
+          else
+             write(fu6,1200) string(istrt:80)
+             stop
+@@ -7568,7 +7574,7 @@
+             if(ierr.ne.1) then                                          07/95KAN
+                sdebg2 = cfloat(string(istrt:80))*gufac5                 07/95KAN
+             else                                                        07/95KAN
+-               write(fu6,*)' ERROR:  variable SDEBG1 must ',            07/95KAN
++               write(fu6,*)' ERROR:  variable SDEBG2 must ',            07/95KAN
+      *                    'have an argument'                            07/95KAN
+                stop                                                     07/95KAN
+             end if                                                      07/95KAN
+--- a/src/polyrr.F
++++ b/src/polyrr.F
+@@ -481,6 +481,7 @@
+ C
+ C    REACTANT AND PRODUCT VIBRATIONAL PFS
+ C
++         REACTANT_ZPE = 0.0D0
+          IOP = 1
+          IBEG = 1
+ C*         PROD = 1.0D0                                                 6/13T89
+@@ -512,6 +513,13 @@
+                   ELSE                                                     ..
+                      QVSV(IX)=VPART(WER(IX),XER(IX),BKT,DEMIN,IOP,         ..
+      *                              Y00R(IX))                              ..
++C                    The vibrational partition function automatically
++C                    provides harmonic ZPEs to the free energy.
++C                    For CNEO, we need to remove it, because we already
++C                    have ZPEs in the CNEO total energy.
++                     IF (IZPE.EQ.0) THEN
++                         REACTANT_ZPE = REACTANT_ZPE + WER(IX) * 0.5D0
++                     END IF
+                   ENDIF                                                 6/30YL91
+                   J = J+1
+ C*                  PROD = PROD*QVSV(IX)                                6/13T89
+@@ -741,10 +749,20 @@
+                   ELSE                                                     ..
+                      QVSV(I)=VPART(WETS(I,IS),XETS(I,IS),BKT,EMAX,IOP,     ..
+      *                              Y0TS(I,IS))                            ..
++C                    The vibrational partition function automatically
++C                    provides harmonic ZPEs to the free energy.
++C                    For CNEO, we need to remove it, because we already
++C                    have ZPEs in the CNEO total energy.
++                     IF (IZPE.EQ.0) THEN
++                         VSX = VSX - WETS(I,IS) * 0.5d0
++                     END IF
+                   ENDIF                                                 6/30YL91
+ C*                     PROD = PROD*QVSV(I)                               6/13T89
+                        SUM = SUM + LOG(QVSV(I))                          6/13T89
+   170             CONTINUE
++                  IF (IZPE.EQ.0) THEN
++                     VSX = VSX + REACTANT_ZPE
++                  END IF
+ C*                  QV = PROD
+                   QV = EXP(SUM+FAC37)
+ C  no more LGS(19)
+--- a/src/polysz.F
++++ b/src/polysz.F
+@@ -2072,6 +2072,7 @@
+ C
+ C    REACTANT AND PRODUCT VIBRATIONAL PFS
+ C
++         REACTANT_ZPE = 0.0D0
+          IOP = 1
+          IBEG = 1
+          SUM = 0.0D0
+@@ -2102,6 +2103,13 @@
+                   ELSE                                                  0630YL91
+                      QVSV(IX)=VPART(WER(IX),XER(IX),BKT,DEMIN,IOP,         ..
+      *                              Y00R(IX))                              ..
++C                    The vibrational partition function automatically
++C                    provides harmonic ZPEs to the free energy.
++C                    For CNEO, we need to remove it, because we already
++C                    have ZPEs in the CNEO total energy.
++                     IF (IZPE.EQ.0) THEN
++                         REACTANT_ZPE = REACTANT_ZPE + WER(IX) * 0.5D0
++                     END IF
+                   ENDIF                                                 6/30YL91
+                   J = J+1
+                     SUM = SUM + LOG(QVSV(IX))
+@@ -2306,9 +2314,19 @@
+                   ELSE                                                  0630YL91
+                      QVSV(I)=VPART(WETS(I,IS),XETS(I,IS),BKT,EMAX,IOP,     ..
+      *                              Y0TS(I,IS))                            ..
++C                    The vibrational partition function automatically
++C                    provides harmonic ZPEs to the free energy.
++C                    For CNEO, we need to remove it, because we already
++C                    have ZPEs in the CNEO total energy.
++                     IF (IZPE.EQ.0) THEN
++                         VSX = VSX - WETS(I,IS) * 0.5d0
++                     END IF
+                   ENDIF                                                 6/30YL91
+                      SUM = SUM + LOG(QVSV(I))
+   170             CONTINUE
++                  IF (IZPE.EQ.0) THEN
++                     VSX = VSX + REACTANT_ZPE
++                  END IF
+                   QV = EXP(SUM+FAC37)
+ C no more LGS(19)
+                ELSEIF (LGS2(15).NE.0) THEN                              0610YC96
+@@ -4734,6 +4752,7 @@
+       use common_inc
+       use perconparam, only : fu6,n3tm
+       use rate_const
++      use kintcm, only : izpe
+ C
+ C     COMPUTES ZERO POINT ENERGY FOR NORMOD
+ C
+@@ -4816,7 +4835,10 @@
+ C
+ C****************** HARMONIC ***********************
+ C
+-         IF (LGS(5).EQ.0.OR.LGS(5).EQ.9) VAD = VAD+SUM                  6/30YL91
++C        If NOZPE is specified, do not add harmonic ZPEs
++         IF ((LGS(5).EQ.0.OR.LGS(5).EQ.9).AND.IZPE.NE.0) THEN
++            VAD = VAD+SUM
++         ENDIF
+ C
+ C      ADD CUBIC ANHARMONICITY TO MORSE MODES
+ C
+--- a/src/hooks_gr.F
++++ b/src/hooks_gr.F
+@@ -197,7 +197,7 @@
+ c
+       if (igpot.eq.0) then
+          call gsetp(jtype)
+-         if (nratom(jtype).gt.1) then
++         if (jtype.eq.5 .or. nratom(jtype).gt.1) then
+             call newt(jtype)
+          else 
+             call ehook(0,iproc)
+@@ -335,6 +335,7 @@
+       use perconparam
+ C     use cm; 
+       use gaussrate_param; use gaussrate_comm
++      use common_inc, only: svmas
+       IMPLICIT real(8) (A-H,O-Z)
+ C
+ C     DIMENSION COORD(N3TM),DX(N3TM)                                    0701TA03
+@@ -371,7 +372,8 @@
+             inum = i
+          end if
+          ilab = label(inum)
+-         write(FU81,1021)ilab,(coord(3*(inum-1)+j), j=1,3)
++         write(FU81,1021) ilab,"(Iso=",svmas(inum)*cau,")",
++     *                    (coord(3*(inum-1)+j), j=1,3)
+       i=i+1
+       if (jtype.eq.5.or.jtype.eq.6) then                                1128JC97
+                if (i.le.natom) then
+@@ -399,7 +401,7 @@
+ C
+ 1001  FORMAT (/,1x,'Gaussian calculation: energy',/)
+ 1011  FORMAT (1x,I3,1x,I3)
+-1021  FORMAT (1x,I3,5x,3(f14.8,3x))
++1021  FORMAT (1x,I3,A,f0.8,A,5x,3(f14.8,3x))
+ 1031  FORMAT (/,$)
+ C
+       END subroutine ginpene
+@@ -415,6 +417,7 @@
+       use perconparam
+ c     use cm;
+       use gaussrate_param; use gaussrate_comm
++      use common_inc, only: svmas
+       IMPLICIT real(8) (A-H,O-Z)
+ C
+ C     DIMENSION COORD(N3TM),DX(N3TM)                                    0701TA03
+@@ -451,7 +454,8 @@
+             inum = i
+          end if
+          ilab = label(inum)
+-         write(FU81,1021)ilab,(coord(3*(inum-1)+j), j=1,3)
++         write(FU81,1021) ilab,"(Iso=",svmas(inum)*cau,")",
++     *                    (coord(3*(inum-1)+j), j=1,3)
+       i=i+1
+       if (jtype.eq.5.or.jtype.eq.6) then                                1128JC97
+            if (i.le.natom) goto 1
+@@ -476,7 +480,7 @@
+ C
+ 1001  FORMAT (/,1x,'Gaussian calculation: first derivatives',/)
+ 1011  FORMAT (1x,I3,1x,I3)
+-1021  FORMAT (1x,I3,5x,3(f14.8,3x))
++1021  FORMAT (1x,I3,A,f0.8,A,5x,3(f14.8,3x))
+ 1031  FORMAT (/,$)
+ C
+       END subroutine ginpfrs
+@@ -492,6 +496,7 @@
+       use perconparam
+ c     use cm;
+       use gaussrate_param; use gaussrate_comm
++      use common_inc, only: svmas
+       IMPLICIT real(8) (A-H,O-Z)
+ C
+ C     DIMENSION COORD(N3TM),DX(N3TM)                                    0701TA03
+@@ -540,7 +545,8 @@
+             inum = i
+          end if
+          ilab = label(inum)
+-         write(FU81,1021)ilab,(coord(3*(inum-1)+j), j=1,3)
++         write(FU81,1021) ilab,"(Iso=",svmas(inum)*cau,")",
++     *                    (coord(3*(inum-1)+j), j=1,3)
+       i=i+1
+ c
+ c   Check when it has to stop
+@@ -572,7 +578,7 @@
+ C
+ 1001  FORMAT (/,1x,'Gaussian calculation: second derivatives',/)
+ 1011  FORMAT (1x,I3,1x,I3)
+-1021  FORMAT (1x,I3,5x,3(f14.8,3x))
++1021  FORMAT (1x,I3,A,f0.8,A,5x,3(f14.8,3x))
+ 1031  FORMAT (/,$)
+ C
+       END subroutine ginpsec
+@@ -776,6 +782,8 @@
+          enddo
+          enddo
+         endif
++C   The reading process needs to stop if everything is found
++        IF (FINDE .AND. FINDG) GOTO 1999
+ C
+       ENDIF
+       GOTO 1015

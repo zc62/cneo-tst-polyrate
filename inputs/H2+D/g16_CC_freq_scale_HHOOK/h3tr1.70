@@ -1,0 +1,71 @@
+*GRGENERAL
+
+  GRRESTART
+
+*GRCOMMON
+
+GRENER
+ %mem=10GB
+ %nproc=16
+ #CCSD(T)/aug-cc-pVTZ UNITS=AU FCHK SCF=(tight,xqc) nosymm
+END
+
+GRFIRST
+ %mem=10GB
+ %nproc=16
+ #CCSD(T)/aug-cc-pVTZ UNITS=AU FCHK Force(EnOnly) SCF=(tight,xqc) nosymm
+END
+
+GRSEC
+ %mem=10GB
+ %nproc=16
+ #CCSD(T)/aug-cc-pVTZ UNITS=AU IOP(2/18=9) FCHK Freq=noraman SCF=(tight,xqc)
+ nosymm
+END
+
+*GRPATH
+
+GRENER
+ %mem=10GB
+ %nproc=16
+ #CCSD(T)/aug-cc-pVTZ UNITS=AU FCHK SCF=(tight,xqc) nosymm
+END
+
+GRFIRST
+ %mem=10GB
+ %nproc=16
+ #CCSD(T)/aug-cc-pVTZ UNITS=AU FCHK Force(EnOnly) SCF=(tight,xqc) nosymm
+END
+
+GRSEC
+ %mem=10GB
+ %nproc=16
+ #CCSD(T)/aug-cc-pVTZ UNITS=AU IOP(2/18=9) FCHK Freq=noraman SCF=(tight,xqc)
+ nosymm
+END
+
+*GRREACT1
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRREACT2
+
+  CHARGE        0
+  MULTIPLICITY  1
+
+*GRSTART
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRPROD1
+
+  CHARGE        0
+  MULTIPLICITY  1
+
+*GRPROD2
+
+  CHARGE        0
+  MULTIPLICITY  2
+

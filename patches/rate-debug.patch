@@ -1,0 +1,16 @@
+diff --git a/src/polyrr.F b/src/polyrr.F
+index ea91b2d..7b6f7ee 100644
+--- a/src/polyrr.F
++++ b/src/polyrr.F
+@@ -886,6 +886,11 @@ C
+ C        DELG(:) = DELG(:)+LOG(C0)*RT
+          IF (LGS(1).NE.0) THEN
+             CONF(ITEMP) = PREFAC*EXP(-DELG(NSHLF)/RT)/C0
++            WRITE(*,*) "T=", T
++            WRITE(*,*) "PREFAC=", PREFAC
++            WRITE(*,*) "DG=", DELG(NSHLF)
++            WRITE(*,*) "RT=", RT
++            WRITE(*,*) "C0=", C0
+             CONR(ITEMP) = CONF(ITEMP)*REVFAC
+          ELSE
+             CONF(ITEMP) = 1.0D0

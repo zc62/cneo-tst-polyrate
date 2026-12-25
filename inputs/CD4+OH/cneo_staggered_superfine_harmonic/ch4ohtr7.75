@@ -1,0 +1,17 @@
+%nproc=8
+%mem=5000mb
+#M08HX/MG3S Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK opt(calcall,ts,noeigentest,tight)
+
+Saddle point
+
+0 2
+H(iso=2)  1.063383       1.584087       0.000020
+C         0.026566       1.197492       0.000000
+H(iso=2)  0.142774       0.008364      -0.000005
+H(iso=2) -0.519675       1.482021       0.918048
+H(iso=2) -0.519645       1.482030      -0.918062
+O         0.020052      -1.381493      -0.000002
+H        -0.967966      -1.439043       0.000031
+
+
+

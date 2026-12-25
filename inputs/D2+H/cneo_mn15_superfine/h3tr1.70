@@ -1,0 +1,75 @@
+*GRGENERAL
+
+  GRRESTART
+
+*GRCOMMON
+
+GRENER
+ %mem=5000mb
+ %nproc=8
+ #MN15/MG3S UNITS=AU FCHK SCF=(tight,xqc) 
+ int=(Grid=SuperFine) nosymm
+END
+
+GRFIRST
+ %mem=5000mb
+ %nproc=8
+ #MN15/MG3S UNITS=AU FCHK Force SCF=(tight,xqc) 
+  int=(Grid=SuperFine) nosymm
+END
+
+GRSEC
+ %mem=5000mb
+ %nproc=8
+ #MN15/MG3S UNITS=AU FCHK Freq=noraman SCF=(tight,xqc) 
+   int=(Grid=SuperFine) nosymm
+END
+ 
+*GRPATH
+
+GRENER
+ %mem=5000mb
+ %nproc=8
+ #MN15/MG3S UNITS=AU FCHK SCF=(tight,xqc) 
+ int=(Grid=SuperFine) nosymm 
+END
+
+GRFIRST
+ %mem=5000mb
+ %nproc=8
+ #MN15/MG3S UNITS=AU FCHK Force SCF=(tight,xqc) 
+  int=(Grid=SuperFine) nosymm 
+END
+
+GRSEC
+ %mem=5000mb
+ %nproc=8
+ #MN15/MG3S UNITS=AU FCHK Freq=noraman SCF=(tight,xqc) 
+   int=(Grid=SuperFine) nosymm 
+END
+
+*GRREACT1
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRREACT2
+
+  CHARGE        0
+  MULTIPLICITY  1
+
+*GRSTART
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRPROD1
+
+  CHARGE        0
+  MULTIPLICITY  1
+
+*GRPROD2
+
+  CHARGE        0
+  MULTIPLICITY  2
+

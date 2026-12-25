@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+rm -f Test.FChk
+if [[ $METHOD == gaussian ]]; then
+  export GAUSS_SCRDIR=$PWD
+  g16 < "$1" > "$2"
+  test -s Test.FChk
+else
+  "${PYTHON:-python3}" "$BRIDGE/g16_to_pyscf.py" "$1" "$METHOD" > "$2"
+  cat "$2" >> pyscf.log
+  cat Test.FChk >> fchk.log
+fi
+# Gaussrate reuses Test.FChk for every subsequent path point.
+case "$1" in
+  esp.fu71) cp Test.FChk R1.FChk ;;
+  esp.fu72) cp Test.FChk R2.FChk ;;
+  esp.fu75) cp Test.FChk TS-opt.FChk ;;
+  esp.fu81)
+    if [[ -f TS-opt.FChk && ! -e TS.FChk && $METHOD != cneo-epc ]] &&
+       grep -Eq '^Number of atoms +I +7 *$' Test.FChk &&
+       grep -q '^Cartesian Force Constants' Test.FChk; then
+      cp Test.FChk TS.FChk
+    fi ;;
+esac
+rm -f esp.fu81

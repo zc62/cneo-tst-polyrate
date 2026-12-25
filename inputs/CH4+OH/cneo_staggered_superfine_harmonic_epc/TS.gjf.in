@@ -1,0 +1,17 @@
+%nproc=8
+%mem=5000mb
+#M08HX/MG3S Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK Freq=noraman
+
+Saddle point
+
+0 2
+H @XYZ@
+C @XYZ@
+H @XYZ@
+H @XYZ@
+H @XYZ@
+O @XYZ@
+H @XYZ@
+
+
+

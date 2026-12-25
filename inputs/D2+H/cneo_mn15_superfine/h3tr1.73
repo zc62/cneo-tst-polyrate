@@ -1,0 +1,12 @@
+%nproc=8
+%mem=5000mb
+#MN15/MG3S Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK opt(tight)
+
+prod1
+
+0 1
+H 0.0 0.0 -0.385
+H(iso=2) 0.0 0.0  0.385
+
+@mg3s.gbs
+

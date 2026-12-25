@@ -1,0 +1,12 @@
+%nproc=8
+%mem=5000mb
+#M08HX/MG3S  Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK opt(tight)
+
+Methane
+
+0 1
+ H(iso=2)      0.629535       0.629535       0.629535
+ C      0.000000       0.000000       0.000000
+ H(iso=2)     -0.629535      -0.629535       0.629535
+ H(iso=2)     -0.629535       0.629535      -0.629535
+ H(iso=2)      0.629535      -0.629535      -0.629535

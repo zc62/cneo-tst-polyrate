@@ -1,0 +1,12 @@
+%nproc=4
+%mem=10GB
+#M08HX/GEN Int(Grid=SuperFine) scf=(xqc,tight,IntRep) FCHK opt(tight)
+
+OH
+
+0 2
+ O      0.000000     0.000000     0.107791
+ H      0.000000     0.000000    -0.862327
+
+@mg3s.gbs
+

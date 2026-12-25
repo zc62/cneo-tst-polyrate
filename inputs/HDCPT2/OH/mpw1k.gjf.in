@@ -1,0 +1,15 @@
+%nproc=4
+%chk=m08hx.chk
+%mem=8GB
+#mpwpw91/GEN IOp(3/76=0572004280) Int(Grid=SuperFine) scf=(xqc,tight,IntRep) freq=(noraman,anharmonic,readdifferentharmonic,readanharm)
+
+OH
+
+0 2
+O(Iso=15.99491) @XYZ@
+H(Iso=1.007825) @XYZ@
+
+@mg3s.gbs
+
+PT2Model=HDCPT2
+

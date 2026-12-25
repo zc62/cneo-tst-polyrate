@@ -1,0 +1,79 @@
+*GRGENERAL
+
+  GRRESTART
+
+*GRCOMMON
+
+GRBASIS
+@mg3s.gbs
+END
+
+GRENER
+ %mem=10GB
+ %nproc=8
+ #M08HX/GEN UNITS=AU FCHK SCF=(tight,xqc) 
+ int=(Grid=SuperFine) nosymm
+END
+
+GRFIRST
+ %mem=10GB
+ %nproc=8
+ #M08HX/GEN UNITS=AU FCHK Force SCF=(tight,xqc) 
+  int=(Grid=SuperFine) nosymm
+END
+
+GRSEC
+ %mem=10GB
+ %nproc=8
+ #M08HX/GEN UNITS=AU FCHK Freq=noraman SCF=(tight,xqc) 
+   int=(Grid=SuperFine) nosymm
+END
+ 
+*GRPATH
+
+GRENER
+ %mem=10GB
+ %nproc=8
+ #M08HX/GEN UNITS=AU FCHK SCF=(tight,xqc) 
+ int=(Grid=SuperFine) nosymm 
+END
+
+GRFIRST
+ %mem=10GB
+ %nproc=8
+ #M08HX/GEN UNITS=AU FCHK Force SCF=(tight,xqc) 
+  int=(Grid=SuperFine) nosymm 
+END
+
+GRSEC
+ %mem=10GB
+ %nproc=8
+ #M08HX/GEN UNITS=AU FCHK Freq=noraman SCF=(tight,xqc) 
+   int=(Grid=SuperFine) nosymm 
+END
+
+*GRREACT1
+
+  CHARGE        0
+  MULTIPLICITY  1
+
+*GRREACT2
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRSTART
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRPROD1
+
+  CHARGE        0
+  MULTIPLICITY  2
+
+*GRPROD2
+
+  CHARGE        0
+  MULTIPLICITY  1
+

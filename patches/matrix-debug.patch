@@ -1,0 +1,89 @@
+diff --git a/src/intbsv1.F b/src/intbsv1.F
+index 362433e..2c9aba3 100644
+--- a/src/intbsv1.F
++++ b/src/intbsv1.F
+@@ -947,6 +947,16 @@ C
+       IF (REDUN) THEN
+           CALL MTINV2(VEC,NI,NI,SCR1)
+ C         CALL MTINV2(VEC,NC,NI,SCR1)
++C         verify the inverse
++          WRITE(FU6,*) "DEBUG: verify MTINV2, A^-1 * A"
++          CALL MATX (SCR2,1,SCR1,1,VEC,1,NI,NI,NI,NI)
++          DO I = 1, N1
++            DO J = 1, N1
++              IF (ABS(SCR2(J,I)).GT.1.0D-10) THEN
++                WRITE(FU6,*) J, I, SCR2(J, I)
++              END IF
++            END DO
++          END DO
+       ELSE
+           CALL LIN (VEC,SCR1,SCR1,SCR2,DET,1,NI,NI,0,NI)
+       ENDIF
+@@ -955,6 +965,8 @@ C     FORM THE PRODUCT (LINV)*G*(LINV-tr) IN SCR3
+ C
+       CALL MATX (SCR2,1,G,1,SCR1,0,NI,NI,NI,NI)
+       CALL MATX (SCR3,1,SCR1,1,SCR2,1,NI,NI,NI,NI)
++      WRITE(FU6,*) "DEBUG: C = L^-1 G (L^-1)^T"
++      CALL PRSQ(SCR3,NI,NI,NI,NI,FU6)
+ C
+ C     FORM THE WEIGHT MATRIX IN SCR2 FROM DIAG ELEMENTS OF SCR3
+ C
+@@ -963,12 +975,15 @@ C
+                SCR2(J,I) = ZERO
+    10    CONTINUE
+          SCR2(I,I) = DSQRT(SCR3(I,I))
++         WRITE(FU6,*) "DEBUG: Weight(", I, ")", SCR2(I,I)
+    20 CONTINUE
+ C
+ C  FORM THE PRODUCT A*(script L)*(wgt)
+ C
+       CALL MATX(SCR1,1,VEC,1,SCR2,1,NI,NI,NI,NI)
+       CALL MATX(VEC,1,A,1,SCR1,1,NC,NI,NI,NI)
++      WRITE(FU6,*) "DEBUG: x = A L w"
++      CALL PRSQ(VEC,NC,NI,NC,NC,FU6)
+ C
+ C     CONVERT THE CARTESIAN VECTORS TO MASS SCALED CARTESIANS
+ C     THE SCRATCH REGION IS A DUMMY FOR THE GRADIENT IN THE CALL.
+@@ -984,6 +999,8 @@ C
+   30    CONTINUE
+ C         IF(SUM.NE.0d0) VEC(:,:) = VEC(:,:)/SUM
+    40 CONTINUE
++      WRITE(FU6,*) "DEBUG: normalized mass-weighted x"
++      CALL PRSQ(VEC,NC,NI,NC,NC,FU6)
+       RETURN
+       END SUBROUTINE veccon
+ C
+diff --git a/src/intbsv2.F b/src/intbsv2.F
+index 6e7d62e..23e4465 100644
+--- a/src/intbsv2.F
++++ b/src/intbsv2.F
+@@ -619,6 +619,11 @@ C      CALL VECCON(AVEC,GM,CORE(IBI),SCR1,SCR2,SCR3
+ C     >,AMASS,NINT,NCART)
+       CALL VECCON(AVEC,GM,CORE(IBI),SCR1,SCR2,SCR3
+      >,AMASS,NINT,NCART,REDUN)
++      IF(ICPR)THEN
++         WRITE(FU6,9988)
++         CALL PRSQ(AVEC,NCART,NINT,NCART,NINT,FU6)
++ 9988    FORMAT(/1X,'RIGHT AFTER VECCON')
++      ENDIF
+ c
+ c   move the unbound mode to first position for later calculation       0317YC99
+ c
+@@ -4399,6 +4404,9 @@ C
+       DIMENSION W(N),U(N,N),VT(N,N)
+       DIMENSION WORK(10*N*N),IWORK(10*N*N)
+ C
++      WRITE(FU6,9922)
++      CALL PRSQ(A,N,N,NP,NP,FU6)
++9922  FORMAT(/1X,'DEBUG: Matrix to invert in MTINV2')
+ C     Copy A into AA to preserve A
+       AA(:,:) = A(:,:)
+ C
+@@ -4415,6 +4423,7 @@ C
+       WMAX=0.0d0
+       DO 15 K=1,N
+             IF (W(K).GT.WMAX) WMAX=W(K)
++            WRITE(FU6,*) "DEBUG: Singular value (", K, ")", W(K)
+ 15    CONTINUE
+ C
+ C     Define "small"
